@@ -73,7 +73,7 @@ export const updateProduct = createAsyncThunk<
 // Delete a product
 export const deleteProduct = createAsyncThunk<string, string>(
   "products/deleteProduct",
-  async ({id}, thunkAPI) => {
+  async ({ id }, thunkAPI) => {
     const response = await axiosClient.delete(`/products/product/${id}/`);
     if (!response.data.success) {
       throw new Error(response.data.message || "Failed to delete product");
@@ -84,7 +84,7 @@ export const deleteProduct = createAsyncThunk<string, string>(
 
 export const updateDemandForecast = createAsyncThunk(
   "products/updateDemandForecast",
-  async ({ids}: string[], { rejectWithValue }) => {
+  async ({ ids }: string[], { rejectWithValue }) => {
     try {
       const response = await axiosClient.post("/products/demand-forecast/", {
         ids: ids,
@@ -144,7 +144,13 @@ const productSlice = createSlice({
       })
       .addCase(fetchProducts.fulfilled, (state, action) => {
         state.loading = false;
-        state.data = action.payload.products;
+
+        if (state.page === 1) {
+          state.data = action.payload.products;
+        } else {
+          state.data = [...state.data, ...action.payload.products];
+        }
+
         state.total = action.payload.total;
         state.selectedRows = [];
       })
@@ -181,9 +187,7 @@ const productSlice = createSlice({
       })
       .addCase(updateProduct.fulfilled, (state, action) => {
         state.loading = false;
-        const index = state.data.findIndex(
-          (p) => p.id === action.payload.id
-        );
+        const index = state.data.findIndex((p) => p.id === action.payload.id);
         const product = {
           ...action.payload,
           demand_forecast: Number(action.payload.demand_forecast),
@@ -204,7 +208,7 @@ const productSlice = createSlice({
       })
       .addCase(deleteProduct.fulfilled, (state, action) => {
         state.loading = false;
-        console.log("in delete",action.payload)
+        console.log("in delete", action.payload);
         state.data = state.data.filter((p) => p.id !== action.payload);
         state.total -= 1;
         state.selectedRows = [];

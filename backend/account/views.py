@@ -7,17 +7,17 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
-from django.core.mail import send_mail
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from .serializers import RegisterSerializer, UserLoginSerializer, RoleCreateSerializer, RoleSerializer, PermissionSerializer
-from constants import FRONTEND_URL
 import jwt
 from utils.response import api_response
 from .models import Role, Permission
 from .permission import HasPermission
 from .authentication import JWTAuthenticationFromCookie
 from rest_framework.permissions import IsAuthenticated
+from .tasks import send_mail_to_queue
+from django.conf import settings
+from constants import FRONTEND_URL
 
 User = get_user_model()
 
@@ -33,24 +33,15 @@ class RegisterView(generics.CreateAPIView):
         token = AccessToken.for_user(user)
         token['email'] = user.email
         token.set_exp(lifetime=settings.SIMPLE_JWT['EMAIL_TOKEN_LIFETIME'])
-
+        data = {"email": user.email}
         frontend_url = f"{FRONTEND_URL}/verify-user?token={str(token)}"
-
-        subject = "Verify your email"
-        message = f"Click the link to verify your email:\n{frontend_url}"
-        send_mail(
-            subject,
-            message,
-            settings.EMAIL_HOST_USER,
-            [user.email],
-            fail_silently=False,
-        )
+        send_mail_to_queue.delay(data, frontend_url)
 
         return api_response(
             success=True,
             message="User registered successfully. Please verify your email to activate your account.",
             status_code=status.HTTP_201_CREATED,
-            data={"email": user.email}
+            data=data
         )
 
 

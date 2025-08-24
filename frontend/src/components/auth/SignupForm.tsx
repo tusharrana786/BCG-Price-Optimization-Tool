@@ -79,17 +79,18 @@ export function SignupForm() {
     if (/[^A-Za-z0-9]/.test(password)) strength += 1;
 
     const levels = [
-      { text: "Very Weak", color: "bg-red-500" },
+      { text: "Very Weak", color: "bg-red-600" },
       { text: "Weak", color: "bg-orange-500" },
       { text: "Fair", color: "bg-yellow-500" },
       { text: "Good", color: "bg-blue-500" },
       { text: "Strong", color: "bg-green-500" },
     ];
 
-    return { strength, ...levels[Math.min(strength - 1, 4)] };
+    return { strength, ...levels[Math.max(strength - 1, 0)] };
   };
 
   const passwordStrength = getPasswordStrength(password || "");
+  console.log("====color----", passwordStrength.color)
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
@@ -125,7 +126,7 @@ export function SignupForm() {
 
         {/*Last Name */}
         <div className="space-y-2">
-          <Label htmlFor="first_name" className="text-sm font-medium text-slate-700">
+          <Label htmlFor="last_name" className="text-sm font-medium text-slate-700">
             Last Name
           </Label>
           <div className="relative">
@@ -231,7 +232,7 @@ export function SignupForm() {
                 {[...Array(5)].map((_, i) => (
                   <div
                     key={i}
-                    className={`h-1 flex-1 rounded-full transition-all duration-300 bg-white ${
+                    className={`h-1 flex-1 rounded-full transition-all duration-300 ${
                       i < passwordStrength.strength
                         ? passwordStrength.color
                         : "bg-slate-200"

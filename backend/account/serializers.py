@@ -40,11 +40,6 @@ class UserLoginSerializer(serializers.Serializer):
     first_name = serializers.CharField(read_only=True)
     last_name = serializers.CharField(read_only=True)
 
-    class Meta:
-        model = User
-        fields = ['email', 'role', 'is_verified', 'first_name', 'last_name']
-
-
     def validate(self, data):
         email = data.get('email')
         password = data.get('password')

@@ -27,6 +27,7 @@ type AddProductFormProps = {
 
 export function AddProductForm({ data, formType = "Edit", onSuccess }: AddProductFormProps) {
   const dispatch = useDispatch();
+  console.log("form type", formType)
 
   const {
     register,

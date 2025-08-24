@@ -28,7 +28,7 @@ const ServiceSelection = () => {
             onClick={()=>{navigate("/manage-products")}}
           />
           <ProductCard
-            title="Create and Manage Product"
+            title="Price Optimization"
             description=" Lorem ipsum dolor sit amet, consectetur adipiscing 
             elit, sed do eiusmod tempor incididunt ut labore et 
             dolore magna aliqua."

@@ -1,4 +1,6 @@
 import numpy as np
+from django.core.cache import cache
+from functools import wraps
 
 def mock_demand_forecast(cp, sp, stock):
     cp = float(cp) 
@@ -28,3 +30,22 @@ def mock_price_optimization(cp, sp, stock):
         results.append((price, demand, sales, profit))
     best = max(results, key=lambda x: x[3]) 
     return round(best[0], 2)
+
+from functools import wraps
+from django.core.cache import cache
+
+def cache_invalidate(*keys):
+    def invalidator(func):
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            result = func(*args, **kwargs)
+
+            for key in keys:
+                cache.delete(key)
+
+            return result
+        return wrapper
+    return invalidator
+
+    
+        

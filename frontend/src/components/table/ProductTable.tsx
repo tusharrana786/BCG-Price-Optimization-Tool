@@ -31,8 +31,8 @@ export default function ProductTable({
 
   useEffect(() => {
   const selectedProductIds = Object.entries(rowSelection)
-    .filter(([_, selected]) => selected)
-    .map(([rowIndex]) => data[Number(rowIndex)].id);
+    ?.filter(([_, selected]) => selected)
+    ?.map(([rowIndex]) => data[Number(rowIndex)]?.id);
 
   dispatch(setSelectedRows(selectedProductIds));
 }, [rowSelection, data, dispatch]);

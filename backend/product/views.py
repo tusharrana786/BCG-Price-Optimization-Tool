@@ -4,11 +4,12 @@ from .serializers import ProductSerializer
 from utils.response import api_response
 from rest_framework.views import APIView
 from .serializers import DemandForecastRequestSerializer, ProductListRequestSerializer
-from .utils import mock_demand_forecast, mock_price_optimization
+from .utils import mock_demand_forecast, mock_price_optimization, cache_invalidate
 from django.db.models import Q
 from account.authentication import JWTAuthenticationFromCookie
 from rest_framework.permissions import IsAuthenticated
 from account.permission import HasPermission
+from django.core.cache import cache
 
 class ProductViewSet(viewsets.ModelViewSet):
     queryset = Product.objects.all()
@@ -27,12 +28,14 @@ class ProductViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(instance)
         return api_response(True, "Product retrieved successfully", status.HTTP_200_OK, serializer.data)
 
+    @cache_invalidate("product_list")
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         self.perform_create(serializer)
         return api_response(True, "Product created successfully", status.HTTP_201_CREATED, serializer.data)
 
+    @cache_invalidate("product_list")
     def update(self, request, *args, **kwargs):
         partial = kwargs.pop('partial', False)
         instance = self.get_object()
@@ -41,6 +44,7 @@ class ProductViewSet(viewsets.ModelViewSet):
         self.perform_update(serializer)
         return api_response(True, "Product updated successfully", status.HTTP_200_OK, serializer.data)
 
+    @cache_invalidate("product_list")
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()
         product_id = instance.product_id
@@ -99,6 +103,11 @@ class ProductListView(APIView):
 
     def get(self, request):
         serializer = ProductListRequestSerializer(data=request.query_params)
+        cache_key = "product_list"
+        cached_data = cache.get(cache_key)
+        if cached_data:
+            return api_response(True, "Products fetched successfully", status.HTTP_200_OK, cached_data) 
+
         if serializer.is_valid():
             page = serializer.validated_data.get("page", 1)
             limit = serializer.validated_data.get("limit", 30)
@@ -134,6 +143,13 @@ class ProductListView(APIView):
                 "id"
             ))
 
+            cache.set(cache_key, {
+                    "total": total_count,
+                    "page": page,
+                    "limit": limit,
+                    "products": product_list
+                })
+            
             return api_response(
                 True,
                 "Products fetched successfully",
